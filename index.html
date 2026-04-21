@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>中国語学習アプリ (手動AI評価＆記録版)</title>
+  <title>中国語学習アプリ (手動AI評価 ＆ 最新機能版)</title>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/pinyin-pro"></script>
   <style>
@@ -13,10 +13,9 @@
     .button { padding: 10px 20px; margin: 5px; border: none; border-radius: 5px; background-color: #3498db; color: white; font-size: 16px; cursor: pointer; transition: 0.2s; }
     .button:hover { background-color: #2980b9; }
     .button:disabled { background-color: #bdc3c7; cursor: not-allowed; }
-    select { padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 16px; margin: 0 10px 20px; }
+    select { padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 16px; margin: 0 5px 15px; }
     textarea { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc; font-family: inherit; font-size: 14px; box-sizing: border-box; resize: vertical; }
     
-    /* --- タブUI --- */
     .tabs { display: flex; justify-content: center; margin-bottom: 20px; border-bottom: 2px solid #eee; flex-wrap: wrap; }
     .tab { padding: 10px 20px; cursor: pointer; font-size: 16px; font-weight: bold; color: #888; border-bottom: 3px solid transparent; }
     .tab.active { color: #3498db; border-bottom: 3px solid #3498db; }
@@ -31,8 +30,8 @@
     .slot-py { font-size: 14px; color: #7f8c8d; margin-top: 5px; min-height: 20px; }
     .slot-label { font-size: 10px; color: #fff; background-color: #4caf50; padding: 2px 6px; border-radius: 10px; margin-bottom: 5px; }
     .punctuation { font-size: 28px; color: #2c3e50; align-self: center; margin-top: 15px; }
+    .question-ma { display: flex; flex-direction: column; align-items: center; margin-left: 5px; }
 
-    /* --- モーダル（選択肢） --- */
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
     .modal-content { background: white; padding: 20px; border-radius: 10px; width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto; text-align: left; }
     .modal-header { font-size: 18px; font-weight: bold; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
@@ -40,10 +39,8 @@
     .option-item:hover { background-color: #f9f9f9; }
     .opt-zh { font-size: 18px; font-weight: bold; }
     .opt-py { font-size: 14px; color: #888; margin-left: 10px; }
-    .opt-ja { font-size: 12px; color: #aaa; }
     .close-btn { width: 100%; margin-top: 15px; background-color: #e74c3c; }
 
-    /* --- 評価結果スタイル (スロット用) --- */
     .result-box { margin-top: 20px; padding: 20px; border-radius: 8px; background-color: #f8f9fa; border: 1px solid #ddd; text-align: left; display: none; }
     .score-text { font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 10px; }
     .score-100 { color: #27ae60; }
@@ -66,6 +63,8 @@
     .manual-ai-box { background-color: #fff3e0; border: 1px solid #ffe0b2; padding: 15px; border-radius: 8px; margin-top: 20px; text-align: left; display: none; }
     .step-title { font-weight: bold; color: #d35400; margin-bottom: 10px; border-bottom: 1px solid #f5cba7; padding-bottom: 5px; }
     .prompt-area { background-color: #fff; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; margin-bottom: 10px; white-space: pre-wrap; }
+    
+    .control-group { display: inline-block; margin: 0 10px; }
   </style>
 </head>
 <body>
@@ -74,33 +73,38 @@
     <div id="loadingMsg">データを読み込み中...</div>
 
     <div id="mainApp" style="display:none;">
-      <!-- タブメニュー -->
       <div class="tabs">
         <div class="tab active" id="tab-slot" onclick="switchTab('slot')">スロット練習</div>
         <div class="tab" id="tab-chat" onclick="switchTab('chat')">会話練習 (手動AI)</div>
         <div class="tab" id="tab-record" onclick="switchTab('record')">学習記録</div>
       </div>
 
-      <!-- コントロールパネル (共通) -->
-      <div id="controlPanel" style="margin-bottom: 20px;">
-        <label>頻度:</label><select id="freqSelect"></select>
-        <label>カテゴリ:</label><select id="catSelect"></select>
+      <div id="controlPanel" style="margin-bottom: 20px; background-color: #f9f9f9; padding: 15px; border-radius: 8px;">
+        <div class="control-group">
+          <label>頻度:</label><select id="freqSelect"></select>
+        </div>
+        <div class="control-group">
+          <label>カテゴリ:</label><select id="catSelect"></select>
+        </div>
+        <div class="control-group">
+          <label>音声速度:</label>
+          <select id="speedSelect">
+            <option value="0.6">遅い</option>
+            <option value="0.8">やや遅い</option>
+            <option value="1.0" selected>普通</option>
+            <option value="1.2">速い</option>
+          </select>
+        </div>
       </div>
 
-      <!-- ========================================== -->
       <!-- スロット練習タブ -->
-      <!-- ========================================== -->
       <div id="content-slot" class="tab-content active">
         <button class="button" onclick="generateSlotSentence()">ランダム生成</button>
-        
         <div id="sentenceArea" class="slot-sentence" style="display:none;"></div>
-
         <div id="slotActions" style="display:none;">
           <button class="button" onclick="speakSlotSentence()">🔊 お手本を聞く</button>
           <button class="button" style="background-color: #e74c3c;" onclick="startSlotRecognition()">🎤 発音チェック</button>
         </div>
-
-        <!-- スロット用評価結果 -->
         <div id="slotResultBox" class="result-box">
           <div id="slotScoreDisplay" class="score-text"></div>
           <div id="slotFeedbackMsg" style="text-align: center; margin-bottom: 15px; font-weight: bold;"></div>
@@ -115,27 +119,19 @@
         </div>
       </div>
 
-      <!-- ========================================== -->
       <!-- 会話練習タブ (手動AI評価) -->
-      <!-- ========================================== -->
       <div id="content-chat" class="tab-content">
         <button class="button" onclick="generateChatQuestion()">質問を生成する</button>
-        
         <div class="chat-box" id="chatBox" style="display:none;">
-          <!-- 質問表示 -->
           <div class="chat-bubble chat-q">
             <div class="zh-text" id="qZh"></div>
             <div class="py-text" id="qPy"></div>
             <button class="button" style="padding: 5px 10px; font-size: 12px; margin-top: 10px;" onclick="speakText('qZh')">🔊 聞く</button>
           </div>
-
-          <!-- 回答アクション -->
           <div style="text-align: center; margin: 20px 0;">
             <button class="button" style="background-color: #e74c3c;" id="btnRecord" onclick="startChatRecognition()">🎤 回答を音声入力</button>
             <div id="recStatus" style="color: #e74c3c; font-weight: bold; margin-top: 5px;"></div>
           </div>
-
-          <!-- ユーザー回答表示 -->
           <div class="chat-bubble chat-a" id="userAnswerBox" style="display:none;">
             <div class="zh-text" id="aZh"></div>
             <div class="py-text" id="aPy"></div>
@@ -159,9 +155,7 @@
         </div>
       </div>
 
-      <!-- ========================================== -->
       <!-- 学習記録タブ -->
-      <!-- ========================================== -->
       <div id="content-record" class="tab-content">
         <div style="text-align: right; margin-bottom: 10px;">
           <button class="button" style="background-color: #27ae60;" onclick="copyRecords()">📋 全てコピー</button>
@@ -173,7 +167,7 @@
     </div>
   </div>
 
-  <!-- 置き換え用モーダル (スロット用) -->
+  <!-- モーダル -->
   <div id="selectionModal" class="modal-overlay">
     <div class="modal-content">
       <div id="modalHeader" class="modal-header">単語を選択してください</div>
@@ -183,8 +177,8 @@
   </div>
 
   <script>
-    // ★★★ GASのURL (今回は通信しないのでそのままでもOK) ★★★
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzXoOzoSMiED11ttrOVKVwilBT142M9ITd-HI3_XI7eolMQ6HqwUURcagAgp34Nx57fAA/exec'; 
+    // ★★★ GASのURLを貼り付けてください ★★★
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwm5OHkGXRxisiFUjbtJpOGJKYyJZOontb2TCk0fIsVvUiI6xlQQZ3uv3RCSWQmU5aIMg/exec'; 
 
     let appData = null;
     let currentSlots = {}; 
@@ -192,14 +186,10 @@
     let currentQuestionPy = "";
     const { pinyin } = pinyinPro;
 
-    // 音声認識制御
     let slotRecognition = null; let isSlotRecording = false;
     let chatRecognition = null; let isChatRecording = false;
+    let learningRecords = []; 
 
-    // 学習記録用配列
-    let learningRecords = [];
-
-    // --- 初期化 ---
     window.onload = async () => {
       try {
         const response = await fetch(GAS_API_URL);
@@ -226,7 +216,6 @@
       document.getElementById('tab-' + tabName).classList.add('active');
       document.getElementById('content-' + tabName).classList.add('active');
       
-      // コントロールパネルの表示制御
       document.getElementById('controlPanel').style.display = (tabName === 'record') ? 'none' : 'block';
 
       if(tabName === 'slot') generateSlotSentence();
@@ -236,15 +225,12 @@
 
     function getRandom(arr) { return arr && arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : null; }
 
-    // ==========================================
-    // スロット練習機能
-    // ==========================================
+    // --- スロット練習 ---
     function generateSlotSentence() {
       const cat = document.getElementById('catSelect').value;
       const freq = document.getElementById('freqSelect').value;
       
-      const subjPair = getRandom(appData.subjects) || {qSubject: '你', qPinyin: 'nǐ'};
-      currentSlots.subject = { chinese: subjPair.qSubject, pinyin: subjPair.qPinyin };
+      currentSlots.subject = getRandom(appData.subjects) || {chinese: '我', pinyin: 'wǒ'};
       currentSlots.frequency = appData.frequencies.find(f => f.text === freq) || {text: freq};
       currentSlots.verb = getRandom(appData.verbs.filter(v => v.targetCategory === cat)) || {chinese: '做'};
       currentSlots.object = getRandom(appData.categories[cat]) || {chinese: '什么'};
@@ -267,7 +253,15 @@
         div.innerHTML = `<span class="slot-label">${type}</span><span class="slot-zh">${zhText}</span><span class="slot-py">${data.pinyin || pinyin(zhText)}</span>`;
         area.appendChild(div);
       });
-      const punc = document.createElement('div'); punc.className = 'punctuation'; punc.innerText = '。';
+      
+      const isQuestion = currentSlots.subject.chinese.includes('你');
+      const punc = document.createElement('div'); 
+      punc.className = 'punctuation'; 
+      if (isQuestion) {
+        punc.innerHTML = '<div class="question-ma"><span style="font-family: \'Noto Sans SC\', sans-serif; font-size: 28px; font-weight: bold; color: #2c3e50;">吗？</span><span style="font-size: 14px; color: #7f8c8d; margin-top: 5px;">ma?</span></div>';
+      } else {
+        punc.innerText = '。';
+      }
       area.appendChild(punc);
     }
 
@@ -278,7 +272,7 @@
       listDiv.innerHTML = '';
       let options = [];
 
-      if (slotType === 'subject') { header.innerText = '主語を変更'; options = appData.subjects.map(s => ({chinese: s.qSubject, pinyin: s.qPinyin, japanese: ''})); } 
+      if (slotType === 'subject') { header.innerText = '主語を変更'; options = appData.subjects; } 
       else if (slotType === 'frequency') { header.innerText = '頻度を変更'; options = appData.frequencies; } 
       else if (slotType === 'verb') { header.innerText = '動詞を変更'; options = appData.verbs.filter(v => v.targetCategory === currentSlots.activeCategory); } 
       else if (slotType === 'object') { header.innerText = '目的語を変更'; options = appData.categories[currentSlots.activeCategory] || []; }
@@ -286,7 +280,7 @@
       options.forEach(opt => {
         const item = document.createElement('div'); item.className = 'option-item';
         const zhText = opt.text || opt.chinese;
-        item.innerHTML = `<div><span class="opt-zh">${zhText}</span><span class="opt-py">${opt.pinyin}</span></div><div class="opt-ja">${opt.japanese || ''}</div>`;
+        item.innerHTML = `<div><span class="opt-zh">${zhText}</span><span class="opt-py">${opt.pinyin}</span></div>`;
         item.onclick = () => { currentSlots[slotType] = opt; renderSentence(); closeModal(); };
         listDiv.appendChild(item);
       });
@@ -294,25 +288,31 @@
     }
 
     function closeModal() { document.getElementById('selectionModal').style.display = 'none'; }
-
-    function getFullSlotText() { return ['subject', 'frequency', 'verb', 'object'].map(t => currentSlots[t].text || currentSlots[t].chinese).join(''); }
+    
+    function getFullSlotText() { 
+      const baseText = ['subject', 'frequency', 'verb', 'object'].map(t => currentSlots[t].text || currentSlots[t].chinese).join(''); 
+      const isQuestion = currentSlots.subject.chinese.includes('你');
+      return isQuestion ? baseText + '吗' : baseText;
+    }
 
     function speakSlotSentence() {
-      const utterance = new SpeechSynthesisUtterance(getFullSlotText() + '。');
-      utterance.lang = 'zh-CN';
+      const isQuestion = currentSlots.subject.chinese.includes('你');
+      const text = getFullSlotText() + (isQuestion ? '？' : '。');
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'zh-CN'; 
+      utterance.rate = parseFloat(document.getElementById('speedSelect').value);
       window.speechSynthesis.speak(utterance);
     }
 
     function startSlotRecognition() {
-      if (!('webkitSpeechRecognition' in window)) { alert('Chromeブラウザをご利用ください。'); return; }
+      if (!('webkitSpeechRecognition' in window)) { alert('Chromeをご利用ください。'); return; }
       const btn = document.querySelector('#slotActions button:nth-child(2)');
       const scoreEl = document.getElementById('slotScoreDisplay');
 
       if (isSlotRecording) { if (slotRecognition) slotRecognition.stop(); return; }
 
       slotRecognition = new webkitSpeechRecognition();
-      slotRecognition.lang = 'zh-CN';
-      slotRecognition.interimResults = false;
+      slotRecognition.lang = 'zh-CN'; slotRecognition.interimResults = false;
       
       document.getElementById('slotResultBox').style.display = 'block';
       scoreEl.innerText = '🎤 聞き取っています... (もう一度押すと終了)';
@@ -323,22 +323,14 @@
       isSlotRecording = true;
 
       slotRecognition.onresult = (e) => {
-        const userText = e.results[0][0].transcript.replace(/[。，？！]/g, '');
-        const targetText = getFullSlotText();
-        evaluatePronunciation(targetText, userText);
+        const userText = e.results[0][0].transcript.replace(/[。，？！\?]/g, '');
+        evaluatePronunciation(getFullSlotText(), userText);
       };
-
-      slotRecognition.onerror = (e) => { 
-        if(e.error === 'no-speech') scoreEl.innerText = '音声が検出されませんでした。';
-        else scoreEl.innerText = 'エラー: ' + e.error; 
-      };
-
+      slotRecognition.onerror = (e) => { scoreEl.innerText = (e.error === 'no-speech') ? '音声が検出されませんでした。' : 'エラー: ' + e.error; };
       slotRecognition.onend = () => {
-        isSlotRecording = false;
-        btn.innerText = '🎤 発音チェック'; btn.style.backgroundColor = '#e74c3c';
+        isSlotRecording = false; btn.innerText = '🎤 発音チェック'; btn.style.backgroundColor = '#e74c3c';
         if(scoreEl.innerText.includes('聞き取っています')) scoreEl.innerText = '録音終了';
       };
-
       slotRecognition.start();
     }
 
@@ -380,18 +372,17 @@
       document.getElementById('userZh').innerText = userText || '(聞き取れませんでした)';
       document.getElementById('userPy').innerText = userPyArr.join(' ');
 
-      // ★ スロット練習の自動記録
       const recordText = `[${new Date().toLocaleString()}]\n【スロット練習】\n目標: ${targetText} (${targetPyArr.join(' ')})\n入力: ${userText || '無音'} (${userPyArr.join(' ')})\n評価: スコア ${score}点 - ${feedback}\n------------------------\n`;
       learningRecords.push(recordText);
     }
 
-    // ==========================================
-    // 会話練習機能 (手動AI評価)
-    // ==========================================
+    // --- 会話練習 (手動AI評価) ---
     function generateChatQuestion() {
       const cat = document.getElementById('catSelect').value;
       const freq = document.getElementById('freqSelect').value;
-      const subjectPair = getRandom(appData.subjects) || {qSubject: '你', qPinyin: 'nǐ'};
+      
+      const questionSubjects = appData.subjects.filter(s => s.chinese !== '我' && s.chinese !== '我们');
+      const qSubj = getRandom(questionSubjects) || {chinese: '你', pinyin: 'nǐ'};
       
       let questionWord = ""; let questionWordPy = "";
       if (cat === '国') { questionWord = '去哪个国家'; questionWordPy = 'qù nǎge guójiā'; }
@@ -402,21 +393,22 @@
       else { questionWord = '看什么'; questionWordPy = 'kàn shénme'; }
 
       const freqPy = appData.frequencies.find(f => f.text === freq).pinyin;
-      currentQuestion = `${subjectPair.qSubject}${freq}${questionWord}？`;
-      currentQuestionPy = `${subjectPair.qPinyin} ${freqPy} ${questionWordPy}?`;
+      currentQuestion = `${qSubj.chinese}${freq}${questionWord}？`;
+      currentQuestionPy = `${qSubj.pinyin} ${freqPy} ${questionWordPy}?`;
 
       document.getElementById('qZh').innerText = currentQuestion;
       document.getElementById('qPy').innerText = currentQuestionPy;
       document.getElementById('chatBox').style.display = 'block';
       document.getElementById('userAnswerBox').style.display = 'none';
       document.getElementById('manualAiBox').style.display = 'none';
-      document.getElementById('aiResultInput').value = ''; // 入力欄リセット
+      document.getElementById('aiResultInput').value = '';
     }
 
     function speakText(elementId) {
       const text = document.getElementById(elementId).innerText;
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'zh-CN';
+      utterance.lang = 'zh-CN'; 
+      utterance.rate = parseFloat(document.getElementById('speedSelect').value);
       window.speechSynthesis.speak(utterance);
     }
 
@@ -428,8 +420,7 @@
       if (isChatRecording) { if (chatRecognition) chatRecognition.stop(); return; }
 
       chatRecognition = new webkitSpeechRecognition();
-      chatRecognition.lang = 'zh-CN';
-      chatRecognition.interimResults = false;
+      chatRecognition.lang = 'zh-CN'; chatRecognition.interimResults = false;
       
       statusEl.innerText = '聞き取っています... (もう一度押すと終了)';
       btn.innerText = '⏹ 録音を停止'; btn.style.backgroundColor = '#7f8c8d';
@@ -437,26 +428,22 @@
 
       chatRecognition.onresult = (e) => {
         const userText = e.results[0][0].transcript;
-        
         document.getElementById('aZh').innerText = userText;
         document.getElementById('aPy').innerText = pinyin(userText);
         document.getElementById('userAnswerBox').style.display = 'block';
-
-        // 手動AI評価フローの準備
+        
+        // ★ 音声認識完了後、手動AI評価フローを表示
         prepareManualAiFlow(userText);
       };
       
       chatRecognition.onerror = (e) => {
-        if(e.error === 'no-speech') statusEl.innerText = '音声が検出されませんでした。';
-        else statusEl.innerText = 'エラー: ' + e.error;
+        statusEl.innerText = (e.error === 'no-speech') ? '音声が検出されませんでした。' : 'エラー: ' + e.error;
       };
 
       chatRecognition.onend = () => {
-        isChatRecording = false;
-        btn.innerText = '🎤 回答を音声入力'; btn.style.backgroundColor = '#e74c3c';
+        isChatRecording = false; btn.innerText = '🎤 回答を音声入力'; btn.style.backgroundColor = '#e74c3c';
         if(statusEl.innerText.includes('聞き取っています')) statusEl.innerText = '';
       };
-
       chatRecognition.start();
     }
 
@@ -498,39 +485,30 @@
       const userText = document.getElementById('aZh').innerText;
       const userPy = document.getElementById('aPy').innerText;
 
-      const recordText = `[${new Date().toLocaleString()}]\n【会話練習】\n質問: ${currentQuestion} (${currentQuestionPy})\n入力: ${userText} (${userPy})\nAI評価:\n${aiResult}\n------------------------\n`;
+      const recordText = `[${new Date().toLocaleString()}]\n【会話練習(手動AI)】\n質問: ${currentQuestion} (${currentQuestionPy})\n入力: ${userText} (${userPy})\nAI評価:\n${aiResult}\n------------------------\n`;
       learningRecords.push(recordText);
 
       const msg = document.getElementById('saveMsg');
       msg.style.display = 'inline';
       setTimeout(() => msg.style.display = 'none', 2000);
+      updateRecordDisplay();
     }
 
-    // ==========================================
-    // 学習記録機能
-    // ==========================================
+    // --- 学習記録機能 ---
     function updateRecordDisplay() {
       const area = document.getElementById('recordArea');
-      if (learningRecords.length === 0) {
-        area.value = '';
-      } else {
-        // 新しい記録が上に来るように逆順で結合
-        area.value = [...learningRecords].reverse().join('');
-      }
+      area.value = learningRecords.length === 0 ? '' : [...learningRecords].reverse().join('');
     }
 
     function copyRecords() {
       const text = document.getElementById('recordArea').value;
       if (!text) { alert('コピーする記録がありません。'); return; }
-      navigator.clipboard.writeText(text).then(() => {
-        alert('学習記録をクリップボードにコピーしました！');
-      });
+      navigator.clipboard.writeText(text).then(() => alert('学習記録をコピーしました！'));
     }
 
     function clearRecords() {
-      if (confirm('学習記録をすべて消去しますか？（元に戻せません）')) {
-        learningRecords = [];
-        updateRecordDisplay();
+      if (confirm('学習記録をすべて消去しますか？')) {
+        learningRecords = []; updateRecordDisplay();
       }
     }
   </script>
